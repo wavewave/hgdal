@@ -1,13 +1,10 @@
 {
   description = "hgdal";
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/master";
-    flake-utils.url = "github:numtide/flake-utils";
-    fficxx = {
-      url = "github:wavewave/fficxx/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-    };
+    fficxx.url = "github:wavewave/fficxx/master";
+    # Use the versions that fficxx is tested with.
+    nixpkgs.follows = "fficxx/nixpkgs";
+    flake-utils.follows = "fficxx/flake-utils";
   };
   outputs = { self, nixpkgs, flake-utils, fficxx }:
     flake-utils.lib.eachDefaultSystem (system:
@@ -17,21 +14,9 @@
         haskellOverlay = final: hself: hsuper:
           (import ./default.nix { pkgs = final; } hself hsuper);
 
-        #fficxx-version = "0.7.0.1";
-
+        # The package set of fficxx has fficxx, fficxx-runtime and stdcxx.
         hpkgsFor = compiler:
-          pkgs.haskell.packages.${compiler}.extend (hself: hsuper:
-            (fficxx.haskellOverlay.${system} pkgs hself hsuper //
-              # temporarily commented out until the hackage is updated.
-              {
-                #"fficxx" = hself.callHackage "fficxx" fficxx-version { };
-                #"fficxx-runtime" =
-                #  hself.callHackage "fficxx-runtime" fficxx-version { };
-                #"stdcxx" = hself.callHackage "stdcxx" fficxx-version { };
-                #"template" = pkgs.haskell.lib.doJailbreak hsuper.template;
-                "ormolu" = pkgs.haskell.lib.overrideCabal hsuper.ormolu
-                  (drv: { enableSeparateBinOutput = false; });
-              } // haskellOverlay pkgs hself hsuper));
+          fficxx.packages.${system}.${compiler}.extend (haskellOverlay pkgs);
 
         # TODO: use haskell.packages.(ghc).shellFor
         mkShellFor = compiler:
@@ -52,18 +37,17 @@
               pyenv
               pkgs.cabal-install
               pkgs.gdal
-              pkgs.pkgconfig
+              pkgs.pkg-config
               pkgs.nixfmt
               pkgs.graphviz
-              # this is due to https://github.com/NixOS/nixpkgs/issues/140774
-              (hpkgsFor "ghc924").ormolu
+              pkgs.ormolu
             ];
             shellHook = ''
               export PS1="\n[hgdal:\w]$ \0"
             '';
           };
 
-        supportedCompilers = [ "ghc902" "ghc924" "ghc942" ];
+        supportedCompilers = [ "ghc9103" "ghc9142" ];
 
       in {
         packages =

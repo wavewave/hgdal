@@ -52,6 +52,7 @@ import FFICXX.Generate.Type.Config
   )
 import FFICXX.Generate.Type.Module (TemplateClassImportHeader (..))
 import FFICXX.Generate.Util.DepGraph (drawDepGraph)
+import FFICXX.Runtime.Types (FFISafety (..))
 import qualified Options.Applicative as OA
 import System.Directory (getCurrentDirectory)
 import System.Environment (getArgs)
@@ -142,8 +143,8 @@ gDALDataset =
   gdalclass
     "GDALDataset"
     [gDALMajorObject]
-    [ Virtual (cppclass_ oGRLayer) "GetLayer" [int "iLayer"] Nothing,
-      Virtual int_ "GetLayerCount" [] Nothing
+    [ Virtual FFIInterruptible (cppclass_ oGRLayer) "GetLayer" [int "iLayer"] Nothing,
+      Virtual FFIInterruptible int_ "GetLayerCount" [] Nothing
     ]
 
 oGRCurve :: Class
@@ -151,8 +152,8 @@ oGRCurve =
   gdalclass
     "OGRCurve"
     [oGRGeometry]
-    [ Virtual int_ "getNumPoints" [] Nothing,
-      Virtual (cppclass_ oGRPointIterator) "getPointIterator" [] Nothing
+    [ Virtual FFIInterruptible int_ "getNumPoints" [] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRPointIterator) "getPointIterator" [] Nothing
     ]
 
 oGREnvelope :: Class
@@ -181,12 +182,12 @@ oGRFeature =
   gdalclass
     "OGRFeature"
     [deletable]
-    [ NonVirtual int_ {- GIntBig = Int64 -} "GetFID" [] Nothing,
-      NonVirtual int_ "GetFieldCount" [] Nothing,
-      NonVirtual int_ "GetFieldAsInteger" [int "i"] Nothing,
-      NonVirtual int_ {- GIntBig = Int64 -} "GetFieldAsInteger64" [int "i"] Nothing,
-      NonVirtual cstring_ "GetFieldAsString" [int "i"] Nothing,
-      NonVirtual (cppclass_ oGRGeometry) "GetGeometryRef" [] Nothing
+    [ NonVirtual FFIInterruptible int_ {- GIntBig = Int64 -} "GetFID" [] Nothing,
+      NonVirtual FFIInterruptible int_ "GetFieldCount" [] Nothing,
+      NonVirtual FFIInterruptible int_ "GetFieldAsInteger" [int "i"] Nothing,
+      NonVirtual FFIInterruptible int_ {- GIntBig = Int64 -} "GetFieldAsInteger64" [int "i"] Nothing,
+      NonVirtual FFIInterruptible cstring_ "GetFieldAsString" [int "i"] Nothing,
+      NonVirtual FFIInterruptible (cppclass_ oGRGeometry) "GetGeometryRef" [] Nothing
     ]
 
 oGRFeatureDefn :: Class
@@ -194,9 +195,9 @@ oGRFeatureDefn =
   gdalclass
     "OGRFeatureDefn"
     [deletable]
-    [ Virtual int_ "GetFieldCount" [] Nothing,
-      Virtual (cppclass_ oGRFieldDefn) "GetFieldDefn" [int "i"] Nothing,
-      Virtual int_ "GetGeomFieldCount" [] Nothing
+    [ Virtual FFIInterruptible int_ "GetFieldCount" [] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRFieldDefn) "GetFieldDefn" [int "i"] Nothing,
+      Virtual FFIInterruptible int_ "GetGeomFieldCount" [] Nothing
     ]
 
 oGRFieldDefn :: Class
@@ -204,8 +205,8 @@ oGRFieldDefn =
   gdalclass
     "OGRFieldDefn"
     [deletable]
-    [ NonVirtual cstring_ "GetNameRef" [] Nothing,
-      NonVirtual uint_ {- OGRFieldType = enum -} "GetType" [] Nothing
+    [ NonVirtual FFIInterruptible cstring_ "GetNameRef" [] Nothing,
+      NonVirtual FFIInterruptible uint_ {- OGRFieldType = enum -} "GetType" [] Nothing
     ]
 
 oGRGeometry :: Class
@@ -213,33 +214,33 @@ oGRGeometry =
   gdalclass
     "OGRGeometry"
     [deletable]
-    [ Virtual uint_ {- OGRwkbGeometryType -} "getGeometryType" [] Nothing,
-      Virtual void_ "getEnvelope" [cppclass oGREnvelope "psEnvelope"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Intersects" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Equals" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Disjoint" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Touches" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Crosses" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Within" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Contains" [cppclass oGRGeometry "g"] Nothing,
-      Virtual bool_ {- OGRBoolean -} "Overlaps" [cppclass oGRGeometry "g"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Boundary" [] Nothing,
-      Virtual double_ "Distance" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "ConvexHull" [] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Buffer" [double "dfDist", int "nQuadSegs" {- default = 30 -}] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Intersection" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Union" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "UnionCascaded" [] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Difference" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "SymDifference" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      Virtual int_ {- OGRErr -} "Centroid" [cppclass oGRPoint "poPoint"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Simplify" [double "dTolerance"] Nothing,
-      NonVirtual (cppclass_ oGRGeometry) "SimplifyPreserveTopology" [double "dTolerance"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "DelaunayTriangulation" [double "dfTolerance", int "bOnlyEdges"] Nothing,
-      Virtual (cppclass_ oGRGeometry) "Polygonize" [] Nothing,
-      Virtual double_ "Distance3D" [cppclass oGRGeometry "poOtherGeom"] Nothing,
-      NonVirtual (cppclass_ oGRPolygon) "toPolygon" [] Nothing,
-      NonVirtual (cppclass_ oGRMultiPolygon) "toMultiPolygon" [] Nothing
+    [ Virtual FFIInterruptible uint_ {- OGRwkbGeometryType -} "getGeometryType" [] Nothing,
+      Virtual FFIInterruptible void_ "getEnvelope" [cppclass oGREnvelope "psEnvelope"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Intersects" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Equals" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Disjoint" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Touches" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Crosses" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Within" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Contains" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible bool_ {- OGRBoolean -} "Overlaps" [cppclass oGRGeometry "g"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Boundary" [] Nothing,
+      Virtual FFIInterruptible double_ "Distance" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "ConvexHull" [] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Buffer" [double "dfDist", int "nQuadSegs" {- default = 30 -}] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Intersection" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Union" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "UnionCascaded" [] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Difference" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "SymDifference" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      Virtual FFIInterruptible int_ {- OGRErr -} "Centroid" [cppclass oGRPoint "poPoint"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Simplify" [double "dTolerance"] Nothing,
+      NonVirtual FFIInterruptible (cppclass_ oGRGeometry) "SimplifyPreserveTopology" [double "dTolerance"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "DelaunayTriangulation" [double "dfTolerance", int "bOnlyEdges"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRGeometry) "Polygonize" [] Nothing,
+      Virtual FFIInterruptible double_ "Distance3D" [cppclass oGRGeometry "poOtherGeom"] Nothing,
+      NonVirtual FFIInterruptible (cppclass_ oGRPolygon) "toPolygon" [] Nothing,
+      NonVirtual FFIInterruptible (cppclass_ oGRMultiPolygon) "toMultiPolygon" [] Nothing
     ]
 
 oGRGeometryCollection :: Class
@@ -247,8 +248,8 @@ oGRGeometryCollection =
   gdalclass
     "OGRGeometryCollection"
     [oGRGeometry]
-    [ NonVirtual int_ "getNumGeometries" [] Nothing,
-      NonVirtual (cppclass_ oGRGeometry) "getGeometryRef" [int "i"] Nothing
+    [ NonVirtual FFIInterruptible int_ "getNumGeometries" [] Nothing,
+      NonVirtual FFIInterruptible (cppclass_ oGRGeometry) "getGeometryRef" [int "i"] Nothing
     ]
 
 oGRLayer :: Class
@@ -256,11 +257,11 @@ oGRLayer =
   gdalclass
     "OGRLayer"
     [gDALMajorObject]
-    [ Virtual (cppclass_ oGRFeature) "GetFeature" [int "nFID" {- GIntBig = 64 bit -}] Nothing,
-      Virtual int_ {- GIntBit = 64 bit -} "GetFeatureCount" [int "bForce"] Nothing,
-      Virtual (cppclass_ oGRFeatureDefn) "GetLayerDefn" [] Nothing,
-      Virtual (cppclass_ oGRFeature) "GetNextFeature" [] Nothing,
-      Virtual void_ "ResetReading" [] Nothing
+    [ Virtual FFIInterruptible (cppclass_ oGRFeature) "GetFeature" [int "nFID" {- GIntBig = 64 bit -}] Nothing,
+      Virtual FFIInterruptible int_ {- GIntBit = 64 bit -} "GetFeatureCount" [int "bForce"] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRFeatureDefn) "GetLayerDefn" [] Nothing,
+      Virtual FFIInterruptible (cppclass_ oGRFeature) "GetNextFeature" [] Nothing,
+      Virtual FFIInterruptible void_ "ResetReading" [] Nothing
     ]
 
 oGRLinearRing :: Class
@@ -300,14 +301,14 @@ oGRPoint =
       Constructor [double "x", double "y"] (Just "newOGRPoint2"),
       Constructor [double "x", double "y", double "z"] (Just "newOGRPoint3"),
       Constructor [double "x", double "y", double "z", double "m"] (Just "newOGRPoint4"),
-      NonVirtual double_ "getX" [] Nothing,
-      NonVirtual double_ "getY" [] Nothing,
-      NonVirtual double_ "getZ" [] Nothing,
-      NonVirtual double_ "getM" [] Nothing,
-      NonVirtual void_ "setX" [double "xIn"] Nothing,
-      NonVirtual void_ "setY" [double "yIn"] Nothing,
-      NonVirtual void_ "setZ" [double "zIn"] Nothing,
-      NonVirtual void_ "setM" [double "mIn"] Nothing
+      NonVirtual FFIInterruptible double_ "getX" [] Nothing,
+      NonVirtual FFIInterruptible double_ "getY" [] Nothing,
+      NonVirtual FFIInterruptible double_ "getZ" [] Nothing,
+      NonVirtual FFIInterruptible double_ "getM" [] Nothing,
+      NonVirtual FFIInterruptible void_ "setX" [double "xIn"] Nothing,
+      NonVirtual FFIInterruptible void_ "setY" [double "yIn"] Nothing,
+      NonVirtual FFIInterruptible void_ "setZ" [double "zIn"] Nothing,
+      NonVirtual FFIInterruptible void_ "setM" [double "mIn"] Nothing
     ]
 
 oGRPointIterator :: Class
@@ -315,7 +316,7 @@ oGRPointIterator =
   gdalclass
     "OGRPointIterator"
     [deletable]
-    [ Virtual bool_ {- OGRBoolean -} "getNextPoint" [cppclass oGRPoint "pt"] Nothing
+    [ Virtual FFIInterruptible bool_ {- OGRBoolean -} "getNextPoint" [cppclass oGRPoint "pt"] Nothing
     ]
 
 oGRPolygon :: Class
@@ -323,7 +324,7 @@ oGRPolygon =
   gdalclass
     "OGRPolygon"
     [oGRCurvePolygon]
-    [ NonVirtual (cppclass_ oGRLinearRing) "getExteriorRing" [] Nothing
+    [ NonVirtual FFIInterruptible (cppclass_ oGRLinearRing) "getExteriorRing" [] Nothing
     ]
 
 oGRCurvePolygon :: Class
@@ -339,6 +340,7 @@ oGRSimpleCurve =
     "OGRSimpleCurve"
     [oGRCurve]
     [ NonVirtual
+        FFIInterruptible
         void_
         "getPoints"
         [ voidp "pabyX",
@@ -383,9 +385,10 @@ classes =
 
 toplevelfunctions :: [TopLevel]
 toplevelfunctions =
-  [ TLOrdinary (TopLevelFunction void_ "GDALAllRegister" [] Nothing),
+  [ TLOrdinary (TopLevelFunction FFIInterruptible void_ "GDALAllRegister" [] Nothing),
     TLOrdinary $
       TopLevelFunction
+        FFIInterruptible
         (cppclass_ gDALDataset)
         "GDALOpenEx"
         [cstring "pszFilename", uint "nOpenFlags", charpp "papszAllowedDrivers", charpp "papszOpenOptions", charpp "papszSiblingFiles"]
@@ -476,6 +479,7 @@ main = do
                 sbcModUnitMap = ModuleUnitMap (HM.fromList headers),
                 sbcCabal = cabal,
                 sbcClasses = classes,
+                sbcEnums = [],
                 sbcTopLevels = toplevelfunctions,
                 sbcTemplates = templates,
                 sbcExtraLibs = extraLib,
